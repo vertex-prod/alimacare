@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   useMemo,
   useRef,
@@ -787,12 +788,27 @@ export default function RegistrationPage() {
               For life-threatening emergencies, approach the nearest staff
               member immediately.
             </p>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80 transition hover:text-white"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              Hospital staff? Open staff portal
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
           </div>
         </aside>
 
         <section className="min-w-0 rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-xl shadow-slate-200/60 backdrop-blur sm:p-8">
-          <div className="mb-6 lg:hidden">
+          <div className="mb-6 flex items-center justify-between gap-3 lg:hidden">
             <Brand compact />
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-medical-blue transition hover:text-medical-blue-dark"
+            >
+              Staff portal
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
           </div>
 
           {step === "router" ? (

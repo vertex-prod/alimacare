@@ -2,20 +2,44 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import {
+  AlertCircle,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Loader2,
+  LockKeyhole,
+  Mail,
+  ShieldCheck,
+  Stethoscope,
+  UserRound,
+} from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { createStaffBrowserClient } from "@/lib/supabase-browser";
 
 interface StaffLoginProps {
   title: string;
   description: string;
   redirectTo: string;
+  role: "doctor" | "admin";
 }
 
-export function StaffLogin({ title, description, redirectTo }: StaffLoginProps) {
+const roleIcons = {
+  doctor: Stethoscope,
+  admin: UserRound,
+};
+
+export function StaffLogin({
+  title,
+  description,
+  redirectTo,
+  role,
+}: StaffLoginProps) {
   const router = useRouter();
+  const Icon = roleIcons[role];
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -36,7 +60,6 @@ export function StaffLogin({ title, description, redirectTo }: StaffLoginProps) 
         return;
       }
 
-      // Confirm the account is an active staff member before entering.
       const me = await fetch("/api/auth/me", { cache: "no-store" });
 
       if (!me.ok) {
@@ -55,47 +78,120 @@ export function StaffLogin({ title, description, redirectTo }: StaffLoginProps) 
   }
 
   return (
-    <div className="mx-auto flex min-h-[70vh] max-w-md items-center">
-      <Card className="w-full p-6">
-        <CardHeader title={title} description={description} />
-        <CardBody className="mt-6">
-          <form onSubmit={onSubmit} className="space-y-4">
-            <label className="block text-sm font-medium text-gray-700">
-              Email
-              <input
-                type="email"
-                required
-                autoComplete="username"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-medical-blue focus:outline-none focus:ring-1 focus:ring-medical-blue"
-              />
-            </label>
-            <label className="block text-sm font-medium text-gray-700">
-              Password
-              <input
-                type="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-medical-blue focus:outline-none focus:ring-1 focus:ring-medical-blue"
-              />
-            </label>
-            {error && (
-              <p role="alert" className="rounded-lg bg-red-light px-3 py-2 text-sm text-red-dark">
-                {error}
-              </p>
-            )}
-            <Button type="submit" fullWidth disabled={busy}>
-              {busy ? "Signing in…" : "Sign in"}
-            </Button>
-          </form>
-          <p className="mt-4 text-xs text-gray-500">
-            Authorised hospital personnel only. Access is logged.
-          </p>
-        </CardBody>
-      </Card>
+    <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xl shadow-slate-900/10 sm:p-8">
+      <div className="flex items-start gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-medical-blue-light text-medical-blue-dark">
+          <Icon className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="text-xl font-semibold tracking-tight text-gray-900">
+            {title}
+          </h2>
+          <p className="mt-1 text-sm leading-5 text-gray-500">{description}</p>
+        </div>
+      </div>
+
+      <form onSubmit={onSubmit} className="mt-6 space-y-4">
+        <div>
+          <label
+            htmlFor="staff-email"
+            className="block text-sm font-medium text-gray-700"
+          >
+            Email
+          </label>
+          <div className="relative mt-1.5">
+            <Mail
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+              aria-hidden="true"
+            />
+            <input
+              id="staff-email"
+              type="email"
+              required
+              autoComplete="username"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              disabled={busy}
+              placeholder="you@hospital.com"
+              className="w-full rounded-xl border border-gray-300 bg-white py-2.5 pl-10 pr-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-medical-blue focus:outline-none focus:ring-1 focus:ring-medical-blue disabled:cursor-not-allowed disabled:bg-gray-50"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label
+            htmlFor="staff-password"
+            className="block text-sm font-medium text-gray-700"
+          >
+            Password
+          </label>
+          <div className="relative mt-1.5">
+            <LockKeyhole
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+              aria-hidden="true"
+            />
+            <input
+              id="staff-password"
+              type={showPassword ? "text" : "password"}
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              disabled={busy}
+              placeholder="Enter your password"
+              className="w-full rounded-xl border border-gray-300 bg-white py-2.5 pl-10 pr-11 text-sm text-gray-900 placeholder:text-gray-400 focus:border-medical-blue focus:outline-none focus:ring-1 focus:ring-medical-blue disabled:cursor-not-allowed disabled:bg-gray-50"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue"
+            >
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-light px-3 py-2.5 text-sm text-red-dark"
+          >
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0"
+              aria-hidden="true"
+            />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <Button type="submit" fullWidth disabled={busy} className="py-2.5">
+          {busy ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              Signing in…
+            </>
+          ) : (
+            <>
+              Sign in
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </>
+          )}
+        </Button>
+      </form>
+
+      <div className="mt-5 flex items-start gap-2 rounded-xl bg-gray-50 px-3 py-2.5 text-xs leading-5 text-gray-500">
+        <ShieldCheck
+          className="mt-0.5 h-4 w-4 shrink-0 text-gray-400"
+          aria-hidden="true"
+        />
+        <p>Authorised hospital personnel only. Access is logged.</p>
+      </div>
     </div>
   );
 }
