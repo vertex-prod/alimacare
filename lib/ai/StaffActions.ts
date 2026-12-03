@@ -10,6 +10,7 @@ import {
   type DoctorDecision,
 } from "../db/AssessmentRepository";
 import { updatePatientAssessmentState } from "../db/PatientRepository";
+import { getOpenShift } from "../db/DoctorShiftRepository";
 import { recommendDoctor, validateDoctorLive } from "./DoctorAssignment";
 import { DEPARTMENTS, TRIAGE_LABELS, type Department, type TriageLevel } from "./types";
 
@@ -111,6 +112,22 @@ function requireAssignedDoctor(view: AssessmentView, staff: StaffContext): void 
 
   if (view.validation.doctorDecision === "REJECTED") {
     throw new StaffActionError("This assignment was already declined.", 409);
+  }
+}
+
+/** A doctor must be timed in before they can act on assigned patients. */
+async function requireOpenShift(staff: StaffContext): Promise<void> {
+  if (!staff.doctorId) {
+    throw new StaffActionError("No doctor profile is linked to this account.", 403);
+  }
+
+  const shift = await getOpenShift(staff.db, staff.doctorId);
+
+  if (!shift) {
+    throw new StaffActionError(
+      "Start your shift (time in) before reviewing patients.",
+      403
+    );
   }
 }
 
@@ -407,6 +424,7 @@ export async function acceptPatient(id: string, staff: StaffContext) {
 
   requireAssignedDoctor(view, staff);
   requireActivePatient(view);
+  await requireOpenShift(staff);
 
   await logAudit(db, {
     assessmentId: id,
@@ -445,6 +463,7 @@ export async function declinePatient(
 
   requireAssignedDoctor(view, staff);
   requireActivePatient(view);
+  await requireOpenShift(staff);
 
   const reason = cleanNote(note, true, "A reason for declining the assignment");
 

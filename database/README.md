@@ -204,7 +204,7 @@ moves the app off a database key that can read everything.
 Run order in the Supabase SQL editor: `schema.sql`, then
 `migrations/001_ai_assessment.sql`, then `migrations/002_rls_least_privilege.sql`,
 then `migrations/003_service_role_grants.sql`, then
-`migrations/004_doctor_decision.sql`.
+`migrations/004_doctor_decision.sql`, then `migrations/005_doctor_shifts.sql`.
 
 ## Doctor acceptance (migration 004)
 
@@ -222,6 +222,28 @@ When a doctor accepts, the patient moves to `WAITING`. When a doctor declines,
 the assignment is released and the patient returns to `PENDING_RECEPTION` for
 reception/admin to reassign. Every decision is also written to the append-only
 assessment audit log.
+
+## Doctor shifts / time-in (migration 005)
+
+[`migrations/005_doctor_shifts.sql`](./migrations/005_doctor_shifts.sql) adds
+`public.doctor_shifts`, the doctor's time-in / time-out log:
+
+| Column | Meaning |
+| --- | --- |
+| `doctor_id` | Doctor who is working |
+| `user_id` | Signed-in staff account that opened the shift |
+| `started_at` | Time the doctor clocked in |
+| `ended_at` | Time the doctor clocked out (`null` while on shift) |
+
+Only one shift can be open per doctor (enforced by a partial unique index).
+Doctors insert and close only their own shifts; reception/admin can read all
+shifts. Starting a shift sets availability to `AVAILABLE`, and ending it sets
+`OFF_DUTY`.
+
+The doctor dashboard shows a **Shift** card. A doctor must click **Start shift
+(time in)** before the Accept/Decline controls activate, and signing out closes
+the shift automatically. The accept/reject APIs also reject requests when no
+shift is open, so the check is not just visual.
 
 ### Setup checklist
 

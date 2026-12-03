@@ -16,6 +16,7 @@ interface DoctorReviewPanelProps {
   audit: AuditEntry[];
   busy: boolean;
   error: string | null;
+  shiftActive: boolean;
   onAccept: () => Promise<boolean>;
   onDecline: (note: string) => Promise<boolean>;
 }
@@ -25,6 +26,7 @@ export function DoctorReviewPanel({
   audit,
   busy,
   error,
+  shiftActive,
   onAccept,
   onDecline,
 }: DoctorReviewPanelProps) {
@@ -71,14 +73,27 @@ export function DoctorReviewPanel({
             </Badge>
           </div>
 
+          {!shiftActive && (
+            <p
+              role="status"
+              className="mt-3 rounded-lg bg-white px-3 py-2 text-sm font-medium text-orange-dark"
+            >
+              Start your shift (time in) before reviewing patients.
+            </p>
+          )}
+
           {!declining ? (
             <div className="mt-4 flex flex-wrap gap-2">
-              <Button variant="success" disabled={busy} onClick={() => void onAccept()}>
+              <Button
+                variant="success"
+                disabled={busy || !shiftActive}
+                onClick={() => void onAccept()}
+              >
                 Accept patient
               </Button>
               <Button
                 variant="danger"
-                disabled={busy}
+                disabled={busy || !shiftActive}
                 onClick={() => {
                   setDeclining(true);
                   setNoteError(null);
@@ -109,7 +124,11 @@ export function DoctorReviewPanel({
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
-                <Button variant="danger" disabled={busy || !note.trim()} onClick={() => void submitDecline()}>
+                <Button
+                  variant="danger"
+                  disabled={busy || !shiftActive || !note.trim()}
+                  onClick={() => void submitDecline()}
+                >
                   {busy ? "Declining…" : "Confirm decline"}
                 </Button>
                 <Button

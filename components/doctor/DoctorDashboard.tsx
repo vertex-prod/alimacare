@@ -43,10 +43,28 @@ interface Detail {
   audit: AuditEntry[];
 }
 
+interface Shift {
+  id: string;
+  startedAt: string;
+}
+
 type Tab = "pending" | "accepted";
 
 const POLL_MS = 5000;
 const STATUSES = ["AVAILABLE", "BUSY", "ON_BREAK", "OFF_DUTY", "UNAVAILABLE"];
+
+function formatElapsed(startedAt: string, now: number): string {
+  const started = new Date(startedAt).getTime();
+
+  if (Number.isNaN(started)) return "—";
+
+  const total = Math.max(0, Math.floor((now - started) / 1000));
+  const hours = String(Math.floor(total / 3600)).padStart(2, "0");
+  const minutes = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
+  const seconds = String(total % 60).padStart(2, "0");
+
+  return `${hours}:${minutes}:${seconds}`;
+}
 
 export function DoctorDashboard() {
   const router = useRouter();
@@ -62,14 +80,19 @@ export function DoctorDashboard() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [shift, setShift] = useState<Shift | null>(null);
+  const [shiftBusy, setShiftBusy] = useState(false);
+  const [shiftError, setShiftError] = useState<string | null>(null);
+  const [clock, setClock] = useState(0);
 
   const refresh = useCallback(async () => {
     try {
-      const [meRes, queueRes, alertRes, docRes] = await Promise.all([
+      const [meRes, queueRes, alertRes, docRes, shiftRes] = await Promise.all([
         fetch("/api/auth/me", { cache: "no-store" }),
         fetch("/api/assessment/queue", { cache: "no-store" }),
         fetch("/api/assessment/alerts", { cache: "no-store" }),
         fetch("/api/doctors/availability", { cache: "no-store" }),
+        fetch("/api/doctors/shift", { cache: "no-store" }),
       ]);
 
       if (meRes.status === 401 || meRes.status === 403) {
@@ -81,6 +104,11 @@ export function DoctorDashboard() {
       if (queueRes.ok) setQueue(((await queueRes.json()) as { assessments: AssessmentView[] }).assessments);
       if (alertRes.ok) setAlerts(((await alertRes.json()) as { alerts: AlertItem[] }).alerts);
       if (docRes.ok) setDoctors(((await docRes.json()) as { doctors: DoctorOption[] }).doctors);
+      if (shiftRes.ok) {
+        const payload = (await shiftRes.json()) as { shift?: Shift | null };
+        setShift(payload.shift ?? null);
+        setClock(Date.now());
+      }
 
       setLoadError(queueRes.ok ? null : "Could not load your assigned patients. Retrying…");
     } catch {
@@ -97,6 +125,12 @@ export function DoctorDashboard() {
       clearInterval(timer);
     };
   }, [refresh]);
+
+  useEffect(() => {
+    const timer = setInterval(() => setClock(Date.now()), 1000);
+
+    return () => clearInterval(timer);
+  }, []);
 
   const open = useCallback(async (patientUuid: string) => {
     setSelected(patientUuid);
@@ -164,7 +198,56 @@ export function DoctorDashboard() {
     await refresh();
   }
 
+  async function changeShift(action: "start" | "end") {
+    setShiftBusy(true);
+    setShiftError(null);
+    setNotice(null);
+
+    try {
+      const res = await fetch("/api/doctors/shift", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as {
+        shift?: Shift | null;
+        error?: string;
+      };
+
+      if (!res.ok) {
+        setShiftError(payload.error ?? "Could not update your shift.");
+        return;
+      }
+
+      setShift(payload.shift ?? null);
+      setClock(Date.now());
+      setNotice(
+        action === "start"
+          ? "Shift started. You can now review assigned patients."
+          : "Shift ended. You are now off duty."
+      );
+
+      await refresh();
+    } catch {
+      setShiftError("Connection problem. The shift change was not confirmed.");
+    } finally {
+      setShiftBusy(false);
+    }
+  }
+
   async function signOut() {
+    try {
+      if (shift) {
+        await fetch("/api/doctors/shift", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "end" }),
+        });
+      }
+    } catch {
+      // Best effort: signing out must still work if the shift call fails.
+    }
+
     try {
       await createStaffBrowserClient().auth.signOut();
     } finally {
@@ -180,6 +263,7 @@ export function DoctorDashboard() {
   );
   const listed = tab === "pending" ? pending : accepted;
   const myDoctor = doctors.find((d) => d.id === me?.doctorId) ?? null;
+  const onShift = shift !== null;
 
   return (
     <div className="space-y-6">
@@ -194,6 +278,41 @@ export function DoctorDashboard() {
           Sign out
         </Button>
       </div>
+
+      <Card className="p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-semibold text-gray-900">Shift</h2>
+              <Badge tone={onShift ? "success" : "warning"} dot>
+                {onShift ? "On shift" : "Off duty"}
+              </Badge>
+            </div>
+            <p className="mt-1 text-sm text-gray-500">
+              {shift
+                ? `Timed in at ${new Date(shift.startedAt).toLocaleTimeString()} · ${formatElapsed(shift.startedAt, clock)} elapsed`
+                : "Time in to start reviewing patients assigned to you."}
+            </p>
+            {shiftError && (
+              <p role="alert" className="mt-1 text-sm text-red-dark">
+                {shiftError}
+              </p>
+            )}
+          </div>
+          <Button
+            variant={onShift ? "secondary" : "success"}
+            size="sm"
+            disabled={shiftBusy || !me?.doctorId}
+            onClick={() => void changeShift(onShift ? "end" : "start")}
+          >
+            {shiftBusy
+              ? "Updating…"
+              : onShift
+                ? "End shift (time out)"
+                : "Start shift (time in)"}
+          </Button>
+        </div>
+      </Card>
 
       {alerts.length > 0 && (
         <section aria-live="assertive" className="space-y-2 rounded-xl border-2 border-red bg-red-light p-4">
@@ -342,6 +461,7 @@ export function DoctorDashboard() {
               audit={detail.audit}
               busy={busy}
               error={actionError}
+              shiftActive={onShift}
               onAccept={() => decide("accept")}
               onDecline={(note) => decide("decline", note)}
             />
