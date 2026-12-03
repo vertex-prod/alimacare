@@ -15,6 +15,13 @@ export type RespondentRole = "self" | "guardian";
 
 export type VisitPurpose = "consultation" | "diagnostic" | "emergency";
 
+export type DoctorStatus =
+  | "AVAILABLE"
+  | "BUSY"
+  | "ON_BREAK"
+  | "OFF_DUTY"
+  | "UNAVAILABLE";
+
 export type PriorityLane = "regular" | "senior_citizen" | "pwd" | "pregnant";
 
 export type PaymentType = "cash" | "hmo" | "philhealth";
@@ -178,4 +185,36 @@ export interface PatientsResponse {
 export interface PatientDetailResponse {
   patient: PatientRow;
   events: QueueEvent[];
+}
+
+export interface DoctorOnDuty {
+  id: string;
+  fullName: string;
+  specialty: string;
+  department: string;
+  acceptsPatients: boolean;
+  emergencyAvailable: boolean;
+  status: DoctorStatus;
+  statusUpdatedAt: string | null;
+  onDuty: boolean;
+  shiftStartedAt: string | null;
+  activeConsultations: number;
+  queuedPatients: number;
+}
+
+export interface DoctorAvailabilityCounts {
+  total: number;
+  onDuty: number;
+  available: number;
+  busy: number;
+  onBreak: number;
+  unavailable: number;
+  offDuty: number;
+}
+
+export interface DoctorsResponse {
+  doctors: DoctorOnDuty[];
+  counts: DoctorAvailabilityCounts;
+  generatedAt: string;
+  shiftTrackingAvailable: boolean;
 }

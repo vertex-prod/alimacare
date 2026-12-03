@@ -2,13 +2,20 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/format";
 import {
+  DOCTOR_STATUS_LABELS,
+  DOCTOR_STATUS_TONES,
   PRIORITY_LANE_LABELS,
   STATUS_LABELS,
   STATUS_TONES,
   VISIT_PURPOSE_SHORT_LABELS,
   type BadgeTone,
 } from "@/lib/labels";
-import type { AppointmentStatus, PriorityLane, VisitPurpose } from "@/lib/types";
+import type {
+  AppointmentStatus,
+  DoctorStatus,
+  PriorityLane,
+  VisitPurpose,
+} from "@/lib/types";
 
 interface BadgeProps {
   tone?: BadgeTone;
@@ -91,6 +98,14 @@ export function DepartmentBadge({ code }: { code: string }) {
   return (
     <Badge tone={tone} className="font-mono">
       {code}
+    </Badge>
+  );
+}
+
+export function DoctorStatusBadge({ status }: { status: DoctorStatus }) {
+  return (
+    <Badge tone={DOCTOR_STATUS_TONES[status]} dot>
+      {DOCTOR_STATUS_LABELS[status]}
     </Badge>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { DoctorPicker } from "@/components/admin/DoctorPicker";
 import { Button } from "@/components/ui/Button";
 import { FormField, Input, Textarea } from "@/components/ui/form";
 import { Modal } from "@/components/ui/Modal";
@@ -16,7 +17,13 @@ import type { AppointmentStatus, PatientListItem, PatientRow } from "@/lib/types
 
 type Target = Pick<
   PatientListItem,
-  "id" | "full_name" | "status" | "queue_number" | "assigned_doctor" | "assigned_room"
+  | "id"
+  | "full_name"
+  | "status"
+  | "queue_number"
+  | "assigned_doctor"
+  | "assigned_room"
+  | "visit_purpose"
 >;
 
 const DESTRUCTIVE: AppointmentStatus[] = ["CANCELLED", "NO_SHOW", "ARCHIVED"];
@@ -153,14 +160,11 @@ export function StatusActions({
         <div className="space-y-4">
           {needsAssignment ? (
             <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="Assigned doctor">
-                <Input
-                  value={doctor}
-                  onChange={(event) => setDoctor(event.target.value)}
-                  maxLength={120}
-                  placeholder="Dr. Santos"
-                />
-              </FormField>
+              <DoctorPicker
+                purpose={patient.visit_purpose}
+                value={doctor}
+                onChange={setDoctor}
+              />
               <FormField label="Room / counter">
                 <Input
                   value={room}

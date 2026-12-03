@@ -8,6 +8,7 @@ import {
   ListOrdered,
   LogOut,
   Menu,
+  Stethoscope,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -22,6 +23,7 @@ import type { AdminSession } from "@/lib/types";
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/queue", label: "Live queue", icon: ListOrdered },
+  { href: "/admin/doctors", label: "Doctors on duty", icon: Stethoscope },
   { href: "/admin/patients", label: "Patient records", icon: ClipboardList },
   { href: "/admin/export", label: "Export", icon: Download },
 ];

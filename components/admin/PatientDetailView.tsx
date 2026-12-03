@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
+import { DoctorPicker } from "@/components/admin/DoctorPicker";
 import { StatusActions } from "@/components/admin/StatusActions";
 import { TransferDialog } from "@/components/admin/TransferDialog";
 import {
@@ -120,9 +121,11 @@ function QueueEditor({
   return (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <FormField label="Assigned doctor">
-          <Input value={doctor} onChange={(e) => setDoctor(e.target.value)} maxLength={120} />
-        </FormField>
+        <DoctorPicker
+          purpose={patient.visit_purpose}
+          value={doctor}
+          onChange={setDoctor}
+        />
         <FormField label="Room / counter">
           <Input value={room} onChange={(e) => setRoom(e.target.value)} maxLength={60} />
         </FormField>

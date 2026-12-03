@@ -1,6 +1,7 @@
 import type {
   AppointmentStatus,
   CivilStatus,
+  DoctorStatus,
   GuardianRelationship,
   PaymentType,
   PriorityLane,
@@ -107,6 +108,30 @@ export const VISIT_PURPOSE_SHORT_LABELS: Record<VisitPurpose, string> = {
   consultation: "Consultation",
   diagnostic: "Diagnostic",
   emergency: "Emergency",
+};
+
+export const DOCTOR_STATUSES: DoctorStatus[] = [
+  "AVAILABLE",
+  "BUSY",
+  "ON_BREAK",
+  "OFF_DUTY",
+  "UNAVAILABLE",
+];
+
+export const DOCTOR_STATUS_LABELS: Record<DoctorStatus, string> = {
+  AVAILABLE: "Available",
+  BUSY: "Busy",
+  ON_BREAK: "On break",
+  OFF_DUTY: "Off duty",
+  UNAVAILABLE: "Unavailable",
+};
+
+export const DOCTOR_STATUS_TONES: Record<DoctorStatus, BadgeTone> = {
+  AVAILABLE: "success",
+  BUSY: "warning",
+  ON_BREAK: "info",
+  OFF_DUTY: "muted",
+  UNAVAILABLE: "danger",
 };
 
 export const RESPONDENT_ROLE_LABELS: Record<RespondentRole, string> = {
